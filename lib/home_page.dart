@@ -786,7 +786,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           decoration: BoxDecoration(color: cDark, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(.08))),
-          child: Stack(children: [
+          child: Stack(clipBehavior: Clip.none, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(sub, style: ts(10, color: cOrange2, w: FontWeight.w600)),
               const SizedBox(height: 4),
@@ -840,7 +840,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: cDark, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(.1))),
-        child: Stack(children: [
+        child: Stack(clipBehavior: Clip.none, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Farz Namaz', style: ts(10, color: cOrange2, w: FontWeight.w600)),
             const SizedBox(height: 4),
@@ -878,7 +878,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Camide Farz Namazı Vakti', maxLines: 1, style: ts(10, color: cGreen, w: FontWeight.w700, ls: .3, shadows: glow(cGreen, .5, 12))),
                   const SizedBox(height: 3),
-                  _skel(Text(d == null ? '--:--' : fmt(d.cami), style: big.copyWith(color: cGreen, h: 1, shadows: glow(cGreen, .6, 20, .3, 40))), loading),
+                  _skel(Text(d == null ? '--:--' : fmt(d.cami), style: big.copyWith(color: cGreen, height: 1, shadows: glow(cGreen, .6, 20, .3, 40))), loading),
                   _camideOpt('gunes', '(Güneşten 30 dk önce)'),
                   _camideOpt('imsak', '(İmsaktan 30 dk sonra)'),
                 ]),
@@ -999,7 +999,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
       child: Container(
         padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
         decoration: BoxDecoration(color: cPrayerBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(.14))),
-        child: Stack(children: [
+        child: Stack(clipBehavior: Clip.none, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('📿 NAMAZ VAKİTLERİ', style: ts(12, color: cRedBright, w: FontWeight.w600, ls: 1.2)),
             const SizedBox(height: 3),
