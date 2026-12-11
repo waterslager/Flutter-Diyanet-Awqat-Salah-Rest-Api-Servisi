@@ -386,7 +386,7 @@ Map<String, DkState> computeDk(List<PrayerDay>? times, [DateTime? now]) {
     var title = c.title;
     if (c.k && on) title = '${c.n} Kerahat Vakti (Aktif)';
     final rng = day == null ? '--:--' : c.show.map((k) => fmtMs(day.byKey(k))).join(' – ');
-    out[c.id] = DkState(rng, on, red, title, on ? formatRemain(day!.byKey(c.e) - n) : null);
+    out[c.id] = DkState(rng, on, red, title, (on && !c.k) ? formatRemain(day!.byKey(c.e) - n) : null);
   }
   return out;
 }

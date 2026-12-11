@@ -82,7 +82,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
   bool illerLoaded = true;
   String? lastIlAd;
   ProxyMeta? proxyMeta;
-  bool forceLiveNext = true; // app.js: sayfa yenilenince canlı; uygulama açılışı = "yeniden yükleme" sayılır
+  bool forceLiveNext = false; // app.js: yalnızca sayfa yenilenince (çekip yenileme) canlı; normal açılışta Worker önbelleği kullanılır
   int requestId = 0, sourceToken = 0, ilChangeToken = 0, retryCount = 0;
   bool retryPending = false;
   int? lastRenderedImsak;
@@ -1062,21 +1062,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
         locText = il;
       }
     }
-    final base = ts(10.08, color: cMutedBlue);
+    TextSpan line1(double sz) => TextSpan(style: ts(sz, color: cMutedBlue), children: [
+          const TextSpan(text: 'Veri Kaynağı: '),
+          TextSpan(text: info.note, style: const TextStyle(color: cSrcHl)),
+          const TextSpan(text: ' ('),
+          TextSpan(text: info.domain, style: const TextStyle(color: cBlueSoft, fontWeight: FontWeight.w700)),
+          const TextSpan(text: ').'),
+        ]);
+    TextSpan line2(double sz) => TextSpan(text: info.freq, style: ts(sz, color: cMutedBlue));
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
       child: Column(children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text.rich(TextSpan(style: base, children: [
-            const TextSpan(text: 'Veri Kaynağı: '),
-            TextSpan(text: info.note, style: const TextStyle(color: cSrcHl)),
-            const TextSpan(text: ' ('),
-            TextSpan(text: info.domain, style: const TextStyle(color: cBlueSoft, fontWeight: FontWeight.w700)),
-            const TextSpan(text: ').'),
-          ])),
-        ),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(info.freq, style: base)),
+        // app.js fitSourceNote: iki satır tek satıra sığacak en büyük ortak boyuta küçülür (en az 7), sığmazsa alt satıra kayar
+        LayoutBuilder(builder: (ctx, cons) {
+          final avail = cons.maxWidth;
+          bool fits(double sz) => [line1, line2].every((f) {
+                final tp = TextPainter(
+                    text: TextSpan(style: const TextStyle(fontFamily: 'serif', fontFamilyFallback: ['Noto Serif', 'Times New Roman']), children: [f(sz)]),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1)
+                  ..layout();
+                return tp.width <= avail + 0.5;
+              });
+          var size = 10.08;
+          while (!fits(size) && size > 7) {
+            size -= 0.25;
+          }
+          final wrap = !fits(size);
+          return Column(children: [
+            SizedBox(width: double.infinity, child: Text.rich(line1(size), textAlign: TextAlign.center, softWrap: wrap)),
+            SizedBox(width: double.infinity, child: Text.rich(line2(size), textAlign: TextAlign.center, softWrap: wrap)),
+          ]);
+        }),
         if (locText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 3),

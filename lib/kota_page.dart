@@ -276,7 +276,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
           if (dq['ok'] == true && rawOpen)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: SelectableText(const JsonEncoder.withIndent('  ').convert(v),
+              child: SelectableText(const JsonEncoder.withIndent('  ').convert(v).replaceAll('-', '-\u200B'),
                   style: const TextStyle(fontSize: 13, height: 1.3, color: _text, fontFamily: 'monospace', letterSpacing: 0)),
             ),
         ]),
@@ -338,6 +338,8 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
             foregroundColor: ghost ? _text : Colors.black,
             disabledForegroundColor: Colors.black54,
             padding: const EdgeInsets.symmetric(horizontal: 14),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(0, 44),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: ghost ? const BorderSide(color: _line) : BorderSide.none),
           ),
           child: Text(t, style: _t(16, color: ghost ? _text : Colors.black, w: ghost ? FontWeight.w500 : FontWeight.w600)),
@@ -359,12 +361,12 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
           Expanded(
             child: SingleChildScrollView(
               controller: scroll,
-              padding: EdgeInsets.fromLTRB(16, 16, 16, rawOpen ? mq.size.height * .25 : 0),
+              padding: EdgeInsets.fromLTRB(16, 14.5, 16, rawOpen ? mq.size.height * .25 : 0),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('Diyanet Kota', style: _t(20, w: FontWeight.w700))),
+                    Padding(padding: const EdgeInsets.only(bottom: 9.5), child: Text('Diyanet Kota', style: _t(20, w: FontWeight.w700))),
                     Container(
                       width: double.infinity,
                       margin: const EdgeInsets.only(bottom: 12),
