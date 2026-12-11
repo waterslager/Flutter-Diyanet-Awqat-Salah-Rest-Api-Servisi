@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
+import 'main.dart' show PlainText, bg1;
 import 'prayer_logic.dart';
 
 const _bg = Color(0xFF0F172A), _card = Color(0xFF1E293B), _line = Color(0xFF334155);
@@ -164,9 +165,30 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: kids),
       );
 
-  Widget _h3(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: const TextStyle(fontSize: 15, color: _accent, fontWeight: FontWeight.w700)));
-  TextStyle get _body => const TextStyle(fontSize: 15, color: _text, height: 1.3);
-  TextStyle get _note => const TextStyle(fontSize: 13, color: _muted, height: 1.3);
+  static const _fam = 'serif';
+  static const _famFb = ['Noto Serif', 'Times New Roman'];
+  final diyanetKey = GlobalKey();
+
+  TextStyle _t(double size, {Color color = _text, FontWeight? w}) => TextStyle(
+      fontFamily: _fam, fontFamilyFallback: _famFb, fontSize: size, color: color, fontWeight: w, height: 1.4, letterSpacing: 0);
+
+  Widget _h3(String t, {double size = 15, double bottom = 8}) =>
+      Padding(padding: EdgeInsets.only(bottom: bottom), child: Text(t, style: _t(size, color: _accent, w: FontWeight.w700)));
+  TextStyle get _body => _t(16);
+  TextStyle get _note => _t(13, color: _muted);
+
+  /// Kartlardaki tek satır kalması gereken satırlar sığmazsa hepsi birlikte küçülür (en az 10px) — kota.js fitLines
+  double _fitSize(double avail, List<TextSpan Function(double)> fits) {
+    var size = 16.0;
+    bool over(double sz) => fits.any((f) {
+          final tp = TextPainter(text: f(sz), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+          return tp.width > avail + 0.5;
+        });
+    while (size > 10 && over(size)) {
+      size -= 0.5;
+    }
+    return size;
+  }
 
   String _dagitimEki(int n) {
     const birler = ['', 'er', 'şer', 'er', 'er', 'er', 'şar', 'şer', 'er', 'ar'];
@@ -177,88 +199,120 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
 
   num? _asNum(dynamic x) => (x == null || x == '' || num.tryParse('$x') == null) ? null : num.parse('$x');
 
-  Widget _workerCard(Map d) {
+  TextSpan _b(String t, {Color? color}) => TextSpan(text: t, style: TextStyle(fontWeight: FontWeight.w700, color: color));
+
+  Widget _report(Map d, double avail) {
+    final fits = <TextSpan Function(double)>[];
+    Widget Function(double) row(TextSpan Function(double) f, {bool fit = false}) {
+      if (fit) fits.add(f);
+      return (sz) => Text.rich(f(sz));
+    }
+
+    // ---- Worker sayacı ----
     final il = d['il'] as Map, ilce = d['ilce'] as Map?, s = d['sayac'] as Map;
     final kim = '${il['ad']} (${ilce != null ? '${ilce['ad']} · ${ilce['id']}' : 'henüz vakit istenmedi'})';
     final limit = (_asNum(s['limit']) ?? 0).toInt();
-    return _cardBox([
-      _h3('Worker Sayacı'),
-      Text('$kim · Kalan ${s['kalan']} / ${s['limit']}', style: _body.copyWith(color: _blue, fontWeight: FontWeight.w700)),
-      Text.rich(TextSpan(style: _body, children: [const TextSpan(text: 'Bugün Diyanet’e Gidilen: '), TextSpan(text: '${s['kullanilan']}', style: const TextStyle(fontWeight: FontWeight.w700))])),
-      Text('Sayaç 00:00’da (Türkiye saatiyle “UTC+3”) sıfırlanır.', style: _note),
-      if (s['toplamLimit'] != null && s['toplamLimit'] != 0)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text.rich(TextSpan(style: _body, children: [
-            const TextSpan(text: 'Tüm İller Toplamı: '),
-            TextSpan(text: '${s['tumIller']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            TextSpan(text: ' / ${s['toplamLimit']}'),
-          ])),
-        )
-      else
-        Text('(her il için $limit’${_dagitimEki(limit)} kota hakkı vardır)', style: _note),
+    final wRows = <Widget Function(double)>[
+      row((sz) => TextSpan(text: '$kim · Kalan ${s['kalan']} / ${s['limit']}', style: _t(sz, color: _blue, w: FontWeight.w700)), fit: true),
+      row((sz) => TextSpan(style: _t(sz), children: [const TextSpan(text: 'Bugün Diyanet’e Gidilen: '), _b('${s['kullanilan']}')])),
+    ];
+    final hasTotal = s['toplamLimit'] != null && s['toplamLimit'] != 0;
+
+    // ---- Diyanet'in kendi sorgusu ----
+    final dq = (d['diyanet'] as Map?) ?? {'ok': false};
+    final dRows = <Widget Function(double)>[];
+    final v = (dq['veri'] is Map) ? dq['veri'] as Map : {};
+    if (dq['ok'] != true) {
+      dRows.add(row((sz) => TextSpan(text: 'Alınamadı: ${dq['hata'] ?? 'bilinmeyen hata'}', style: _t(sz))));
+    } else if (v['daily'] is List) {
+      dRows.add(row((sz) => TextSpan(style: _t(sz), children: [const TextSpan(text: 'Rol: '), _b('${v['role'] ?? '?'}'), const TextSpan(text: ' · Günlük Hak')])));
+      for (final dd in (v['daily'] as List).whereType<Map>()) {
+        final ad = '${dd['resultName'] ?? dd['controllerName'] ?? '?'}';
+        final hak = (_asNum(dd['benefit']) ?? 0).toInt();
+        final lines = (dd['lines'] is List && (dd['lines'] as List).isNotEmpty) ? (dd['lines'] as List) : [null];
+        for (final l in lines) {
+          final used = (_asNum(l is Map ? l['used'] : dd['totalUsed']) ?? 0).toInt();
+          final rem = l is Map ? _asNum(l['remainingUse']) : null;
+          final left = rem != null ? rem.toInt() : (hak - used < 0 ? 0 : hak - used);
+          dRows.add(row(
+              (sz) => TextSpan(style: _t(sz), children: [
+                    TextSpan(text: l != null ? '$ad ' : ad),
+                    if (l is Map) _b('(${l['parameter'] ?? ''})', color: _blue),
+                    const TextSpan(text: ': '),
+                    _b('Kalan $left / $hak', color: _blue),
+                  ]),
+              fit: true));
+        }
+        if ((_asNum(dd['totalExceeded']) ?? 0) > 0) {
+          dRows.add(row((sz) => TextSpan(text: 'Aşım sayısı: ${_asNum(dd['totalExceeded'])!.toInt()}', style: _t(sz, color: _err))));
+        }
+      }
+      if ((v['daily'] as List).isEmpty) dRows.add(row((sz) => TextSpan(text: 'Bugün kullanım yok', style: _t(sz))));
+    } else {
+      dRows.add(row((sz) => TextSpan(text: 'Diyanet yanıt verdi:', style: _t(sz))));
+    }
+
+    final size = _fitSize(avail, fits);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _cardBox([
+        _h3('Worker Sayacı'),
+        for (final r in wRows) r(size),
+        Text('Sayaç 00:00’da (Türkiye saatiyle “UTC+3”) sıfırlanır.', style: _note),
+        if (hasTotal)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text.rich(TextSpan(style: _t(size), children: [const TextSpan(text: 'Tüm İller Toplamı: '), _b('${s['tumIller']}'), TextSpan(text: ' / ${s['toplamLimit']}')])),
+          )
+        else
+          Text('(her il için $limit’${_dagitimEki(limit)} kota hakkı vardır)', style: _note),
+      ]),
+      KeyedSubtree(
+        key: diyanetKey,
+        child: _cardBox([
+          _h3('Diyanet’in Kendi Kota Sorgusu'),
+          for (final r in dRows) r(size),
+          if (dq['ok'] != true) Text('Diyanet bu uç noktayı sunmuyor ya da erişim izni yok olabilir. Yukarıdaki Worker sayacı geçerli.', style: _note),
+          if (dq['ok'] == true) _rawToggle(v),
+          if (dq['ok'] == true && rawOpen)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SelectableText(const JsonEncoder.withIndent('  ').convert(v),
+                  style: const TextStyle(fontSize: 13, height: 1.3, color: _text, fontFamily: 'monospace', letterSpacing: 0)),
+            ),
+        ]),
+      ),
+      if (report!['sonHata'] != null) _errorCard(report!['sonHata'] as Map),
     ]);
   }
 
-  Widget _diyanetCard(Map dq) {
-    final kids = <Widget>[_h3('Diyanet’in Kendi Kota Sorgusu')];
-    if (dq['ok'] != true) {
-      kids.addAll([
-        Text('Alınamadı: ${dq['hata'] ?? 'bilinmeyen hata'}', style: _body),
-        Text('Diyanet bu uç noktayı sunmuyor ya da erişim izni yok olabilir. Yukarıdaki Worker sayacı geçerli.', style: _note),
-      ]);
-      return _cardBox(kids);
-    }
-    final v = (dq['veri'] is Map) ? dq['veri'] as Map : {};
-    if (v['daily'] is List) {
-      kids.add(Text.rich(TextSpan(style: _body, children: [const TextSpan(text: 'Rol: '), TextSpan(text: '${v['role'] ?? '?'}', style: const TextStyle(fontWeight: FontWeight.w700)), const TextSpan(text: ' · Günlük Hak')])));
-      for (final d in (v['daily'] as List).whereType<Map>()) {
-        final ad = '${d['resultName'] ?? d['controllerName'] ?? '?'}';
-        final hak = (_asNum(d['benefit']) ?? 0).toInt();
-        final lines = (d['lines'] is List && (d['lines'] as List).isNotEmpty) ? (d['lines'] as List) : [null];
-        for (final l in lines) {
-          final used = (_asNum(l is Map ? l['used'] : d['totalUsed']) ?? 0).toInt();
-          final rem = l is Map ? _asNum(l['remainingUse']) : null;
-          final left = rem != null ? rem.toInt() : (hak - used < 0 ? 0 : hak - used);
-          kids.add(Text.rich(TextSpan(style: _body, children: [
-            TextSpan(text: l != null ? '$ad ' : ad),
-            if (l is Map) TextSpan(text: '(${l['parameter'] ?? ''})', style: const TextStyle(color: _blue, fontWeight: FontWeight.w700, fontSize: 13)),
-            const TextSpan(text: ': '),
-            TextSpan(text: 'Kalan $left / $hak', style: const TextStyle(color: _blue, fontWeight: FontWeight.w700)),
-          ])));
-        }
-        if ((_asNum(d['totalExceeded']) ?? 0) > 0) kids.add(Text('Aşım sayısı: ${_asNum(d['totalExceeded'])!.toInt()}', style: _body.copyWith(color: _err)));
-      }
-      if ((v['daily'] as List).isEmpty) kids.add(Text('Bugün kullanım yok', style: _body));
-    } else {
-      kids.add(Text('Diyanet yanıt verdi:', style: _body));
-    }
-    kids.add(Align(
-      alignment: Alignment.centerLeft,
-      child: GestureDetector(
-        onTap: () {
-          setState(() => rawOpen = !rawOpen);
-          if (rawOpen) {
-            Future.delayed(const Duration(milliseconds: 100), () {
-              if (scroll.hasClients) scroll.animateTo(scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-            });
-          }
-        },
-        child: Container(
-          margin: const EdgeInsets.only(top: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          decoration: BoxDecoration(
-            border: Border.all(color: rawOpen ? _err.withOpacity(.5) : _ok.withOpacity(.45)),
-            borderRadius: BorderRadius.circular(999),
+  Widget _rawToggle(Map v) => Align(
+        alignment: Alignment.centerLeft,
+        child: GestureDetector(
+          onTap: _toggleRaw,
+          child: Container(
+            margin: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            decoration: BoxDecoration(
+              border: Border.all(color: rawOpen ? _err.withOpacity(.5) : _ok.withOpacity(.45)),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(rawOpen ? 'Ham yanıtı gizle ▴' : 'Ham yanıtı göster ▾', style: _t(14, color: rawOpen ? _err : _ok)),
           ),
-          child: Text(rawOpen ? 'Ham yanıtı gizle ▴' : 'Ham yanıtı göster ▾', style: TextStyle(fontSize: 14, color: rawOpen ? _err : _ok)),
         ),
-      ),
-    ));
-    if (rawOpen) {
-      kids.add(Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText(const JsonEncoder.withIndent('  ').convert(v), style: const TextStyle(fontSize: 13, height: 1.3, color: _text, fontFamily: 'monospace'))));
-    }
-    return _cardBox(kids);
+      );
+
+  /// Açılınca kartın üstü ekranın üstüne gelir (scrollIntoView block:start), kapanınca en başa döner.
+  void _toggleRaw() {
+    setState(() => rawOpen = !rawOpen);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scroll.hasClients) return;
+      if (rawOpen) {
+        final c = diyanetKey.currentContext;
+        if (c != null) Scrollable.ensureVisible(c, alignment: 0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      } else {
+        scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      }
+    });
   }
 
   Widget _errorCard(Map? le) {
@@ -267,7 +321,12 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
       final z = DateTime.fromMillisecondsSinceEpoch((_asNum(le['zaman']) ?? 0).toInt(), isUtc: true).add(const Duration(hours: 3));
       t = '${le['mesaj']} (${z.year}-${pad(z.month)}-${pad(z.day)} ${pad(z.hour)}:${pad(z.minute)})';
     }
-    return _cardBox([Text.rich(TextSpan(children: [TextSpan(text: 'Son Hata  ', style: const TextStyle(color: _accent, fontSize: 14, fontWeight: FontWeight.w700)), TextSpan(text: t, style: const TextStyle(fontSize: 14, color: _text))]))], line: true);
+    return _cardBox([
+      Text.rich(TextSpan(style: _t(14).copyWith(height: 1.25), children: [
+        TextSpan(text: 'Son Hata  ', style: const TextStyle(color: _accent, fontWeight: FontWeight.w700)),
+        TextSpan(text: t),
+      ]))
+    ], line: true);
   }
 
   Widget _btn(String t, VoidCallback? on, {bool ghost = false}) => ConstrainedBox(
@@ -281,34 +340,38 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: ghost ? const BorderSide(color: _line) : BorderSide.none),
           ),
-          child: Text(t, style: TextStyle(fontWeight: ghost ? FontWeight.w500 : FontWeight.w600, fontSize: 16)),
+          child: Text(t, style: _t(16, color: ghost ? _text : Colors.black, w: ghost ? FontWeight.w500 : FontWeight.w600)),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     if (!ready) return const Scaffold(backgroundColor: _bg);
+    final mq = MediaQuery.of(context);
     final ilIdx = int.parse(ilId) - 500;
+    final pf = (mq.size.width * 0.032).clamp(10.0, 12.0).toDouble();
     return Scaffold(
       backgroundColor: _bg,
-      body: SafeArea(
+      body: PlainText(
+        height: 1.4,
         child: Column(children: [
+          SizedBox(height: mq.viewPadding.top),
           Expanded(
             child: SingleChildScrollView(
               controller: scroll,
-              padding: EdgeInsets.fromLTRB(16, 16, 16, rawOpen ? MediaQuery.of(context).size.height * .25 : 0),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, rawOpen ? mq.size.height * .25 : 0),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Diyanet Kota', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _text))),
+                    Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('Diyanet Kota', style: _t(20, w: FontWeight.w700))),
                     Container(
                       width: double.infinity,
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(12)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('İl', style: TextStyle(fontSize: 13, color: _muted)),
+                        Text('İl', style: _t(13, color: _muted)),
                         const SizedBox(height: 6),
                         Row(children: [
                           Expanded(
@@ -319,7 +382,10 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 alignment: Alignment.centerLeft,
                                 decoration: BoxDecoration(color: _bg, border: Border.all(color: _line), borderRadius: BorderRadius.circular(10)),
-                                child: Row(children: [Expanded(child: Text(_titleCase(ilTr[ilIdx]), style: const TextStyle(fontSize: 16, color: _text))), const Icon(Icons.keyboard_arrow_down, size: 18, color: _text)]),
+                                child: Row(children: [
+                                  Expanded(child: Text(_titleCase(ilTr[ilIdx]), style: _t(16))),
+                                  const Icon(Icons.keyboard_arrow_down, size: 18, color: _text),
+                                ]),
                               ),
                             ),
                           ),
@@ -337,14 +403,14 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(12)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Kota şifresi (KOTA_KEY)', style: TextStyle(fontSize: 13, color: _muted)),
+                          Text('Kota şifresi (KOTA_KEY)', style: _t(13, color: _muted)),
                           const SizedBox(height: 6),
                           TextField(
                             controller: keyCtl,
                             obscureText: !showKey,
                             autocorrect: false,
                             enableSuggestions: false,
-                            style: const TextStyle(fontSize: 16, color: _text),
+                            style: _t(16),
                             decoration: InputDecoration(
                               filled: true, fillColor: _bg, isDense: true,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
@@ -354,7 +420,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                           ),
                           Row(children: [
                             Checkbox(value: showKey, onChanged: (v) => setState(() => showKey = v ?? false), activeColor: _green),
-                            const Text('Şifreyi göster', style: TextStyle(fontSize: 14, color: _text)),
+                            Text('Şifreyi göster', style: _t(14)),
                           ]),
                           Row(children: [
                             _btn('Kaydet ve göster', () {
@@ -380,36 +446,47 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                           border: Border.all(color: msgErr ? _err : _accent),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(msg!, style: TextStyle(fontSize: 15, color: msgErr ? const Color(0xFFFECACA) : const Color(0xFFFDE68A))),
+                        child: Text(msg!, style: _t(15, color: msgErr ? const Color(0xFFFECACA) : const Color(0xFFFDE68A))),
                       ),
-                    if (busy) const Padding(padding: EdgeInsets.fromLTRB(2, 8, 2, 8), child: Text('Yükleniyor…', style: TextStyle(fontSize: 15, color: _muted))),
+                    if (busy) Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 8), child: Text('Yükleniyor…', style: _t(15, color: _muted))),
                     if (report != null) ...[
-                      const Padding(padding: EdgeInsets.only(top: 16, bottom: 6), child: Text('Diyanet Kota Durumu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _text))),
-                      _workerCard(report!),
-                      _diyanetCard((report!['diyanet'] as Map?) ?? {'ok': false}),
-                      if (report!['sonHata'] != null) _errorCard(report!['sonHata'] as Map),
+                      Padding(padding: const EdgeInsets.only(top: 16, bottom: 6), child: Text('Diyanet Kota Durumu', style: _t(18, w: FontWeight.w700))),
+                      LayoutBuilder(builder: (ctx, cons) => _report(report!, cons.maxWidth - 28)),
                     ],
                   ]),
                 ),
               ),
             ),
           ),
-          // alt sabit çubuk
-          Container(
-            color: _bg,
-            padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (stamp.isNotEmpty) _pill(stamp, null),
-              if (stamp.isNotEmpty) const SizedBox(width: 8),
-              _pill('← Uygulamaya Dön', () => Navigator.of(context).pop(), back: true),
-            ]),
-          ),
+          // alt çubuk: içerik altından solarak çıkar, her zaman ekranın altında durur
+          Stack(clipBehavior: Clip.none, children: [
+            Container(
+              width: double.infinity,
+              color: _bg,
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (stamp.isNotEmpty) _pill(stamp, null, pf),
+                if (stamp.isNotEmpty) const SizedBox(width: 8),
+                _pill('← Uygulamaya Dön', () => Navigator.of(context).pop(), pf, back: true),
+              ]),
+            ),
+            Positioned(
+              left: 0, right: 0, top: -14, height: 14,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_bg.withOpacity(0), _bg])),
+                ),
+              ),
+            ),
+          ]),
+          // sistem gezinme çubuğu alanı (HTML sürümündeki gibi lacivert)
+          Container(height: mq.viewPadding.bottom, color: bg1),
         ]),
       ),
     );
   }
 
-  Widget _pill(String t, VoidCallback? on, {bool back = false}) => GestureDetector(
+  Widget _pill(String t, VoidCallback? on, double size, {bool back = false}) => GestureDetector(
         onTap: on,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -418,7 +495,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
             border: Border.all(color: back ? const Color(0xFF3B82F6).withOpacity(.3) : _line),
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Text(t, style: TextStyle(fontSize: 12, color: back ? _blue : _text)),
+          child: Text(t, style: _t(size, color: back ? _blue : _text)),
         ),
       );
 }

@@ -10,13 +10,36 @@ const bg4 = Color(0xFF24356E);
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: bg1,
+    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: bg1,
+    systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
+    systemStatusBarContrastEnforced: false,
   ));
   runApp(const KiyamulLeylApp());
+}
+
+/// Material'in varsayılan yazı stilindeki satır yüksekliği (1.43) ve harf aralığı (0.25)
+/// CSS'teki "normal" ile uyuşmaz; bu sarmalayıcı onları sıfırlar.
+class PlainText extends StatelessWidget {
+  final Widget child;
+  final double? height;
+  const PlainText({super.key, required this.child, this.height});
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle(
+        style: TextStyle(
+          fontFamily: 'serif',
+          fontFamilyFallback: const ['Noto Serif', 'Times New Roman'],
+          fontSize: 16,
+          color: Colors.white,
+          height: height,
+          letterSpacing: 0,
+        ),
+        child: child,
+      );
 }
 
 class KiyamulLeylApp extends StatelessWidget {
@@ -32,6 +55,11 @@ class KiyamulLeylApp extends StatelessWidget {
         fontFamily: 'serif',
         fontFamilyFallback: const ['Noto Serif', 'Times New Roman'],
         useMaterial3: true,
+      ),
+      // Tasarım px değerleriyle çizildiği için telefonun yazı boyutu ayarı uygulanmaz.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+        child: child!,
       ),
       home: const HomePage(),
     );

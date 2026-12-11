@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'kota_page.dart';
-import 'main.dart' show bg1, bg2, bg3, bg4;
+import 'main.dart' show bg1, bg2, bg3, bg4, PlainText;
 import 'prayer_logic.dart';
 
 // ---- renkler (style.css :root) ----
@@ -632,9 +632,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             decoration: BoxDecoration(
               gradient: RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [bg4, bg4.withOpacity(0)], stops: const [0, .6]),
             ),
-            child: SafeArea(
-              bottom: false,
-              child: RefreshIndicator(
+            child: PlainText(child: Column(children: [
+              Container(height: MediaQuery.of(context).viewPadding.top, color: bg1),
+              Expanded(child: RefreshIndicator(
                 color: cGreenBar,
                 backgroundColor: bg1,
                 onRefresh: () async {
@@ -668,8 +668,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
                     ),
                   ),
                 ),
-              ),
-            ),
+              )),
+              Container(height: MediaQuery.of(context).viewPadding.bottom, color: bg1),
+            ])),
           ),
         ),
       ),
@@ -912,7 +913,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           maxLength: 3,
           onChanged: (_) => _onOffsetChanged(),
           onSubmitted: (_) => _onOffsetChanged(finalize: true),
-          style: ts(11.5, color: cDark, w: FontWeight.w900, h: 1),
+          style: ts(11.5, color: cDark, w: FontWeight.w900, h: 1, ls: 0),
           cursorColor: cDark,
           decoration: const InputDecoration(isCollapsed: true, counterText: '', border: InputBorder.none, contentPadding: EdgeInsets.symmetric(horizontal: 2)),
         ),
