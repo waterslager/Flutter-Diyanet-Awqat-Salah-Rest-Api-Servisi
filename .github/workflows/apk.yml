@@ -1,8 +1,11 @@
 name: APK derle
 
 on:
-  push:
   workflow_dispatch:
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
 
 jobs:
   build:
