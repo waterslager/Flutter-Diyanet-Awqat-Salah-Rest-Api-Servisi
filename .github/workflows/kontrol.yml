@@ -10,6 +10,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Bu yüklemede değişen dosyalar
+        run: |
+          {
+            echo "### Bu yüklemede (commit) değişen dosyalar"
+            echo "(M = güncellendi, A = yeni eklendi, D = silindi)"
+            echo
+            if git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+              git diff --name-status "${{ github.event.before }}" "${{ github.sha }}" | sed 's/^/    /'
+            else
+              git show --name-status --format= "${{ github.sha }}" | sed 's/^/    /'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Gerekli dosyalar tam mı?
         run: |
