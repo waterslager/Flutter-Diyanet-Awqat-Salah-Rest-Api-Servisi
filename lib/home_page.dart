@@ -690,8 +690,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
         const SizedBox(height: 4.5),
       ]);
 
-  Widget _pillCard({required Color bg, required double radius, required Widget child, VoidCallback? onTap, Border? border}) => Padding(
-        padding: const EdgeInsets.only(bottom: mm1),
+  Widget _pillCard({required Color bg, required double radius, required Widget child, VoidCallback? onTap, Border? border, double bottom = mm1}) => Padding(
+        padding: EdgeInsets.only(bottom: bottom),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
@@ -748,6 +748,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     return _pillCard(
       bg: cGreenBar,
       radius: 10,
+      bottom: mm1 + 1.2,
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Expanded(
           child: Text.rich(
@@ -786,7 +787,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
       Padding(
         padding: const EdgeInsets.only(bottom: mm1),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13.5),
           decoration: BoxDecoration(color: cDark, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(.08))),
           child: Stack(clipBehavior: Clip.none, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -961,7 +962,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     Color bg = c.k ? cOrange2 : cGreenBar;
     if (s.red) bg = c.id == 'dkDuha' ? cYellow : cRed;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 3),
+      padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
       child: Column(children: [
         LayoutBuilder(builder: (ctx, cons) {
@@ -1005,7 +1006,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     return Padding(
       padding: const EdgeInsets.only(bottom: mm1),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
+        padding: const EdgeInsets.fromLTRB(24, 13, 24, 5),
         decoration: BoxDecoration(color: cPrayerBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(.14))),
         child: Stack(clipBehavior: Clip.none, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1016,7 +1017,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             Text(day != null && day.hijri.isNotEmpty ? 'Hicrî: ${day.hijri}' : '', style: ts(10, color: cMutedLight)),
             const SizedBox(height: 6),
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 6),
               child: Column(children: [
                 for (final row in [['imsak', 'gunes', 'ogle'], ['ikindi', 'aksam', 'yatsi']])
                   Padding(
