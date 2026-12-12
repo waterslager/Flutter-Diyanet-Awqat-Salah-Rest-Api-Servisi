@@ -15,7 +15,7 @@ jobs:
         run: |
           eksik=0
           for f in pubspec.yaml \
-            lib/main.dart lib/home_page.dart lib/kota_page.dart lib/api.dart lib/prayer_logic.dart \
+            lib/main.dart lib/home_page.dart lib/kota_page.dart lib/api.dart lib/prayer_logic.dart lib/zoom_scroll.dart \
             test/prayer_logic_test.dart \
             assets/icons/icon_512.png assets/icons/icon_192.png assets/icons/maskable_512.png \
             assets/icons/maskable_192.png assets/icons/teheccud.png assets/icons/arasi.png; do
