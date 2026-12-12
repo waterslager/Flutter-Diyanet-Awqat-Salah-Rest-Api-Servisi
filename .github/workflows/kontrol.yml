@@ -1,0 +1,31 @@
+name: Yükleme kontrolü
+
+# Her dosya yüklemesinde ~10 saniyede çalışır: sarı → yeşil ise gerekli dosyalar yerinde demektir.
+# APK üretmez. APK için "APK derle" iş akışını elle başlat.
+on:
+  push:
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Gerekli dosyalar tam mı?
+        run: |
+          eksik=0
+          for f in pubspec.yaml \
+            lib/main.dart lib/home_page.dart lib/kota_page.dart lib/api.dart lib/prayer_logic.dart \
+            test/prayer_logic_test.dart \
+            assets/icons/icon_512.png assets/icons/icon_192.png assets/icons/maskable_512.png \
+            assets/icons/maskable_192.png assets/icons/teheccud.png assets/icons/arasi.png \
+            .github/workflows/apk.yml; do
+            if [ ! -s "$f" ]; then echo "EKSIK veya bos: $f"; eksik=1; continue; fi
+            case "$f" in
+              *.dart)
+                son=$(grep -v '^[[:space:]]*$' "$f" | tail -n 1)
+                if [ "$son" != "}" ]; then echo "YARIM olabilir (son satir } degil): $f"; eksik=1; else echo "tamam: $f"; fi ;;
+              *) echo "tamam: $f" ;;
+            esac
+          done
+          exit $eksik
