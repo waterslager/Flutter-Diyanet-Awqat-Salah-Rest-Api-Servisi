@@ -33,7 +33,9 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
   String stamp = '';
   int lastLoadAt = 0, reqId = 0;
   final keyCtl = TextEditingController();
-  final scroll = ScrollController();
+  final zc = PanZoomController();
+  final keyFieldKey = GlobalKey();
+  final keyFocus = FocusNode();
   String memKey = '';
 
   String get savedKey => prefs.getString(_kKey) ?? memKey;
@@ -42,14 +44,21 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    keyFocus.addListener(() {
+      if (keyFocus.hasFocus) {
+        Future.delayed(const Duration(milliseconds: 350), () {
+          if (mounted && keyFocus.hasFocus) zc.reveal(keyFieldKey);
+        });
+      }
+    });
     _init();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    keyFocus.dispose();
     keyCtl.dispose();
-    scroll.dispose();
     super.dispose();
   }
 
@@ -306,12 +315,10 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
   void _toggleRaw() {
     setState(() => rawOpen = !rawOpen);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!scroll.hasClients) return;
       if (rawOpen) {
-        final c = diyanetKey.currentContext;
-        if (c != null) Scrollable.ensureVisible(c, alignment: 0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+        zc.scrollToKey(diyanetKey, alignment: 0);
       } else {
-        scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+        zc.animateTo(0);
       }
     });
   }
@@ -360,8 +367,8 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
         child: Column(children: [
           SizedBox(height: mq.viewPadding.top),
           Expanded(
-            child: ZoomScroll(
-              controller: scroll,
+            child: PanZoomView(
+              controller: zc,
               padding: EdgeInsets.fromLTRB(16, 14.5, 16, rawOpen ? mq.size.height * .25 : 0),
               child: Center(
                 child: ConstrainedBox(
@@ -408,7 +415,8 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Kota şifresi (KOTA_KEY)', style: _t(13, color: _muted)),
                           const SizedBox(height: 6),
-                          TextField(
+                          KeyedSubtree(key: keyFieldKey, child: TextField(
+                            focusNode: keyFocus,
                             controller: keyCtl,
                             obscureText: !showKey,
                             autocorrect: false,
@@ -421,7 +429,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _line)),
                               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _line)),
                             ),
-                          ),
+                          )),
                           Row(children: [
                             Checkbox(value: showKey, onChanged: (v) => setState(() => showKey = v ?? false), activeColor: _green),
                             Text('Şifreyi göster', style: _t(14)),
