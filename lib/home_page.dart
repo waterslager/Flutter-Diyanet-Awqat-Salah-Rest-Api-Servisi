@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'kota_page.dart';
@@ -644,6 +645,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   child: Center(
                     child: ConstrainedBox(
@@ -682,11 +684,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           textDirection: TextDirection.rtl,
           child: Text('لَا إِلَٰهَ إِلَّا اللَّهُ مُحَمَّدٌ رَسُولُ اللَّهِ',
               textAlign: TextAlign.center,
-              style: ts(12, color: cGreen, ls: 1.5, h: 1.4, shadows: glow(cGreen, .6, 10)).copyWith(fontFamily: 'Scheherazade New', fontFamilyFallback: const ['Traditional Arabic', 'Noto Naskh Arabic', 'serif'])),
+              style: ts(12, color: cGreen, ls: 1.5, h: 1.15, shadows: glow(cGreen, .6, 10)).copyWith(fontFamily: 'Scheherazade New', fontFamilyFallback: const ['Traditional Arabic', 'Noto Naskh Arabic', 'serif'])),
         ),
-        const SizedBox(height: 2),
         FittedBox(fit: BoxFit.scaleDown, child: Text('Teheccüd ve Sabah Namazı Vakitleri', maxLines: 1, style: ts(20, h: 1.3, w: FontWeight.w700))),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4.5),
       ]);
 
   Widget _pillCard({required Color bg, required double radius, required Widget child, VoidCallback? onTap, Border? border}) => Padding(
@@ -909,13 +910,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           controller: offsetCtl,
           focusNode: offsetFocus,
           keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          enableInteractiveSelection: false,
+          contextMenuBuilder: (c, e) => const SizedBox.shrink(),
+          onTapOutside: (_) => offsetFocus.unfocus(),
+          cursorWidth: 1.5,
           textAlign: TextAlign.center,
           maxLength: 3,
           onChanged: (_) => _onOffsetChanged(),
           onSubmitted: (_) => _onOffsetChanged(finalize: true),
           style: ts(11.5, color: cDark, w: FontWeight.w900, h: 1, ls: 0),
           cursorColor: cDark,
-          decoration: const InputDecoration(isCollapsed: true, counterText: '', border: InputBorder.none, contentPadding: EdgeInsets.symmetric(horizontal: 2)),
+          decoration: const InputDecoration(isCollapsed: true, counterText: '', border: InputBorder.none, contentPadding: EdgeInsets.fromLTRB(4, 0, 1, 0)),
         ),
       );
 
@@ -925,7 +932,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
       behavior: HitTestBehavior.opaque,
       onTap: () => _setCamideMode(mode),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 0),
+        padding: EdgeInsets.zero,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 13,

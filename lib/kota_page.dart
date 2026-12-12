@@ -412,6 +412,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
                             obscureText: !showKey,
                             autocorrect: false,
                             enableSuggestions: false,
+                            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                             style: _t(16),
                             decoration: InputDecoration(
                               filled: true, fillColor: _bg, isDense: true,
