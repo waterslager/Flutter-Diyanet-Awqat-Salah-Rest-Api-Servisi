@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
@@ -45,9 +46,6 @@ class _PanZoomViewState extends State<PanZoomView> with SingleTickerProviderStat
   double _pull = 0.0; // aşağı çekme (yenileme) mesafesi
   bool _refreshing = false;
 
-  // hareket başlangıcı
-  double _startScale = 1.0, _startTx = 0.0, _startTy = 0.0;
-  Offset _startFocal = Offset.zero;
   bool _unfocused = false, _pullAllowed = false;
 
   @override
@@ -158,44 +156,112 @@ class _PanZoomViewState extends State<PanZoomView> with SingleTickerProviderStat
     if (mounted) _animatePullTo(0.0);
   }
 
-  // ---------- dokunma ----------
-  void _onStart(ScaleStartDetails d) {
-    _stopTicker();
-    _startScale = _s;
-    _startTx = _tx;
-    _startTy = _ty;
-    _startFocal = d.localFocalPoint;
-    _unfocused = false;
-    _pullAllowed = _s <= 1.001 && _ty >= -0.5 && !_refreshing && widget.onRefresh != null;
+  // ---------- dokunma (ham işaretçiler: eşik yok, parmakla birebir) ----------
+  final Map<int, Offset> _ptr = {};
+  VelocityTracker? _vt;
+  Offset _last = Offset.zero;
+  double _moved = 0.0, _over = 0.0;
+  double _bScale = 1.0, _bTx = 0.0, _bTy = 0.0, _bDist = 1.0;
+  Offset _bFocal = Offset.zero;
+
+  void _beginSingle(int id, Offset pos, Duration ts, PointerDeviceKind kind, {required bool allowPull}) {
+    _vt = VelocityTracker.withKind(kind)..addPosition(ts, pos);
+    _last = pos;
+    _moved = 0.0;
+    _over = 0.0;
+    _pullAllowed = allowPull && _s <= 1.001 && _ty >= -0.5 && !_refreshing && widget.onRefresh != null;
   }
 
-  void _onUpdate(ScaleUpdateDetails d) {
-    if (!_unfocused) {
-      FocusManager.instance.primaryFocus?.unfocus(); // kaydırınca klavye/imleç kapansın
-      _unfocused = true;
+  void _beginPinch() {
+    final p = _ptr.values.toList();
+    _bDist = math.max(1.0, (p[0] - p[1]).distance);
+    _bScale = _s;
+    _bTx = _tx;
+    _bTy = _ty;
+    _bFocal = (p[0] + p[1]) / 2;
+    _vt = null;
+    _over = 0.0;
+    if (!_refreshing) _pull = 0.0;
+  }
+
+  void _down(PointerDownEvent e) {
+    _stopTicker();
+    _ptr[e.pointer] = e.localPosition;
+    if (_ptr.length == 1) {
+      _unfocused = false;
+      _beginSingle(e.pointer, e.localPosition, e.timeStamp, e.kind, allowPull: true);
+    } else if (_ptr.length == 2) {
+      _beginPinch();
     }
-    final ns = (_startScale * d.scale).clamp(1.0, _maxScale).toDouble();
-    // başlangıçta parmakların altındaki içerik noktası, parmaklar hareket ettikçe altında kalır
-    final cx = (_startFocal.dx - _startTx) / _startScale;
-    final cy = (_startFocal.dy - _startTy) / _startScale;
-    final ntx = d.localFocalPoint.dx - cx * ns;
-    final nty = d.localFocalPoint.dy - cy * ns;
-    _s = ns;
-    final minTx = math.min(0.0, _vw - _vw * ns);
-    final minTy = math.min(0.0, _vh - _contentH * ns);
-    _tx = ntx.clamp(minTx, 0.0).toDouble();
-    if (nty > 0 && _pullAllowed && ns <= 1.001) {
-      _pull = (nty * 0.5).clamp(0.0, 120.0).toDouble();
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (!_ptr.containsKey(e.pointer)) return;
+    _ptr[e.pointer] = e.localPosition;
+    if (_ptr.length == 1) {
+      final d = e.localPosition - _last;
+      _last = e.localPosition;
+      _vt?.addPosition(e.timeStamp, e.localPosition);
+      _moved += d.distance;
+      if (!_unfocused && _moved > 6) {
+        FocusManager.instance.primaryFocus?.unfocus(); // kaydırınca klavye/imleç kapansın
+        _unfocused = true;
+      }
+      _panBy(d);
+    } else if (_ptr.length >= 2) {
+      if (!_unfocused) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        _unfocused = true;
+      }
+      final p = _ptr.values.toList();
+      final dist = math.max(1.0, (p[0] - p[1]).distance);
+      final focal = (p[0] + p[1]) / 2;
+      final ns = (_bScale * dist / _bDist).clamp(1.0, _maxScale).toDouble();
+      // başlangıçta parmakların altındaki içerik noktası, parmaklarla birlikte hareket eder
+      final cx = (_bFocal.dx - _bTx) / _bScale;
+      final cy = (_bFocal.dy - _bTy) / _bScale;
+      _s = ns;
+      final minTx = math.min(0.0, _vw - _vw * ns);
+      final minTy = math.min(0.0, _vh - _contentH * ns);
+      _tx = (focal.dx - cx * ns).clamp(minTx, 0.0).toDouble();
+      _ty = (focal.dy - cy * ns).clamp(minTy, 0.0).toDouble();
+      setState(() {});
+    }
+  }
+
+  void _panBy(Offset d) {
+    final minTx = math.min(0.0, _vw - _vw * _s);
+    final minTy = math.min(0.0, _vh - _contentH * _s);
+    _tx = (_tx + d.dx).clamp(minTx, 0.0).toDouble();
+    if (_pullAllowed && (_over > 0 || (_ty >= 0 && d.dy > 0))) {
+      // sayfanın en üstünde aşağı çekme: yenileme hareketi
+      _over = math.max(0.0, _over + d.dy);
+      _pull = (_over * 0.5).clamp(0.0, 120.0).toDouble();
       _ty = 0.0;
     } else {
       if (!_refreshing) _pull = 0.0;
-      _ty = nty.clamp(minTy, 0.0).toDouble();
+      _ty = (_ty + d.dy).clamp(minTy, 0.0).toDouble();
     }
     setState(() {});
   }
 
-  void _onEnd(ScaleEndDetails d) {
-    if (d.pointerCount > 0) return; // bir parmak kalktı, diğeri devam ediyor
+  void _up(PointerEvent e) {
+    if (!_ptr.containsKey(e.pointer)) return;
+    final before = _ptr.length;
+    _ptr.remove(e.pointer);
+    if (_ptr.isNotEmpty) {
+      if (before >= 2 && _ptr.length == 1) {
+        // iki parmaktan biri kalktı: kalan parmakla kaydırmaya devam
+        final id = _ptr.keys.first;
+        _beginSingle(id, _ptr[id]!, e.timeStamp, e.kind, allowPull: false);
+      }
+      return;
+    }
+    // son parmak kalktı
+    if (e is PointerCancelEvent) {
+      if (_pull > 0 && !_refreshing) _animatePullTo(0.0);
+      return;
+    }
     if (_pull > 0 && !_refreshing) {
       if (_pull >= _pullTrigger && widget.onRefresh != null) {
         _doRefresh();
@@ -204,10 +270,13 @@ class _PanZoomViewState extends State<PanZoomView> with SingleTickerProviderStat
       }
       return;
     }
-    final v = d.velocity.pixelsPerSecond;
-    if (v.distance < 80) return;
-    final simX = FrictionSimulation(0.135, _tx, v.dx);
-    final simY = FrictionSimulation(0.135, _ty, v.dy);
+    final vel = _vt?.getVelocity().pixelsPerSecond ?? Offset.zero;
+    if (vel.distance < kMinFlingVelocity) return;
+    final vx = vel.dx.clamp(-kMaxFlingVelocity, kMaxFlingVelocity).toDouble();
+    final vy = vel.dy.clamp(-kMaxFlingVelocity, kMaxFlingVelocity).toDouble();
+    // Android'in kendi kaydırma ivmesi
+    final simX = ClampingScrollSimulation(position: _tx, velocity: _s > 1.001 ? vx : 0.0);
+    final simY = ClampingScrollSimulation(position: _ty, velocity: vy);
     _startTicker((el) {
       final t = el.inMicroseconds / 1000000.0;
       final minTx = math.min(0.0, _vw - _vw * _s);
@@ -230,11 +299,12 @@ class _PanZoomViewState extends State<PanZoomView> with SingleTickerProviderStat
       _clamp(); // klavye açılınca / içerik değişince sınırlar yeniden uygulanır
       final m = Matrix4(_s, 0, 0, 0, 0, _s, 0, 0, 0, 0, 1, 0, _tx, _ty + _pull, 0, 1);
       final showIndicator = _pull > 4 || _refreshing;
-      return GestureDetector(
+      return Listener(
         behavior: HitTestBehavior.translucent,
-        onScaleStart: _onStart,
-        onScaleUpdate: _onUpdate,
-        onScaleEnd: _onEnd,
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _up,
+        onPointerCancel: _up,
         child: ClipRect(
           child: Stack(children: [
             OverflowBox(
@@ -247,7 +317,7 @@ class _PanZoomViewState extends State<PanZoomView> with SingleTickerProviderStat
                 transform: m,
                 child: KeyedSubtree(
                   key: _contentKey,
-                  child: Padding(padding: widget.padding, child: widget.child),
+                  child: RepaintBoundary(child: Padding(padding: widget.padding, child: widget.child)),
                 ),
               ),
             ),

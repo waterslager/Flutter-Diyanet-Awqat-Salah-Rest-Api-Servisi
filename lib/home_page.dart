@@ -1088,7 +1088,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
         // app.js fitSourceNote: iki satır tek satıra sığacak en büyük ortak boyuta küçülür (en az 7), sığmazsa alt satıra kayar
         LayoutBuilder(builder: (ctx, cons) {
           final avail = cons.maxWidth;
-          bool fits(double sz) => [line1, line2].every((f) {
+          bool fits(double sz) => [line1, if (info.freq.isNotEmpty) line2].every((f) {
                 final tp = TextPainter(
                     text: TextSpan(style: const TextStyle(fontFamily: 'serif', fontFamilyFallback: ['Noto Serif', 'Times New Roman']), children: [f(sz)]),
                     textDirection: TextDirection.ltr,
@@ -1103,7 +1103,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           final wrap = !fits(size);
           return Column(children: [
             SizedBox(width: double.infinity, child: Text.rich(line1(size), textAlign: TextAlign.center, softWrap: wrap)),
-            SizedBox(width: double.infinity, child: Text.rich(line2(size), textAlign: TextAlign.center, softWrap: wrap)),
+            if (info.freq.isNotEmpty) SizedBox(width: double.infinity, child: Text.rich(line2(size), textAlign: TextAlign.center, softWrap: wrap)),
           ]);
         }),
         if (locText.isNotEmpty)

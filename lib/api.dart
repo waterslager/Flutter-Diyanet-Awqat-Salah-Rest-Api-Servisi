@@ -35,9 +35,9 @@ class SourceInfo {
 
 const sourceInfo = <String, SourceInfo>{
   'diyanet': SourceInfo('Diyanet Awqat Salah (Proxy - Önbellekli)', 'Diyanet İşleri Başkanlığı', 'awqatsalah.diyanet.gov.tr',
-      "Açılışta ve yenilemede Worker'daki son kayıt gösterilir; canlı veri için “Anlık Canlı Veri” kaynağını seçin."),
+      ''),
   'diyanetlive': SourceInfo('Diyanet Awqat Salah (Proxy - Anlık Canlı Veri)', 'Diyanet İşleri Başkanlığı', 'awqatsalah.diyanet.gov.tr',
-      "Her açılışta ve yenilemede Diyanet'ten anlık alınır."),
+      "Her açılışta ve yenilemede Diyanet'ten anlık canlı veri alınır."),
   'imsakiyem': SourceInfo('ezanvakti.imsakiyem.com', 'Diyanet İşleri Başkanlığı', 'ezanvakti.imsakiyem.com', 'Her açılışta otomatik güncellenir.'),
   'emushaf': SourceInfo('ezanvakti.emushaf.net', 'Diyanet İşleri Başkanlığı', 'ezanvakti.emushaf.net', 'Her açılışta otomatik güncellenir.'),
   'aladhan': SourceInfo('api.aladhan.com', 'AlAdhan · Diyanet yöntemi', 'api.aladhan.com', 'Her açılışta otomatik güncellenir.'),
