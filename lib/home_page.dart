@@ -9,7 +9,6 @@ import 'api.dart';
 import 'kota_page.dart';
 import 'main.dart' show bg1, bg2, bg3, bg4, PlainText;
 import 'prayer_logic.dart';
-import 'zoom_scroll.dart';
 
 // ---- renkler (style.css :root) ----
 const cText = Colors.white;
@@ -91,8 +90,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
   Timer? ticker;
   DateTime lastResume = DateTime.fromMillisecondsSinceEpoch(0);
 
-  final homeScroll = PanZoomController();
-  final offsetKey = GlobalKey();
   final offsetCtl = TextEditingController();
   final offsetFocus = FocusNode();
   late AnimationController shimmer;
@@ -103,14 +100,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     WidgetsBinding.instance.addObserver(this);
     shimmer = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
     offsetFocus.addListener(() {
-      if (!offsetFocus.hasFocus) {
-        _onOffsetChanged(finalize: true);
-      } else {
-        // klavye açılınca süre kutusu klavyenin altında kalmasın
-        Future.delayed(const Duration(milliseconds: 350), () {
-          if (mounted && offsetFocus.hasFocus) homeScroll.reveal(offsetKey);
-        });
-      }
+      if (!offsetFocus.hasFocus) _onOffsetChanged(finalize: true);
     });
     _init();
   }
@@ -643,13 +633,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             ),
             child: PlainText(child: Column(children: [
               Container(height: MediaQuery.of(context).viewPadding.top, color: bg1),
-              Expanded(child: PanZoomView(
-                  onRefresh: () async {
-                    if (location == null || location!.ilceId.isEmpty) return;
-                    retryCount = 0;
-                    await _loadAndRender(true);
-                  },
-                  controller: homeScroll,
+              Expanded(child: RefreshIndicator(
+                color: cGreenBar,
+                backgroundColor: bg1,
+                onRefresh: () async {
+                  if (location == null || location!.ilceId.isEmpty) return;
+                  retryCount = 0;
+                  await _loadAndRender(true);
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   child: Center(
                     child: ConstrainedBox(
@@ -673,6 +667,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
                       ]),
                     ),
                   ),
+                ),
               )),
               Container(height: MediaQuery.of(context).viewPadding.bottom, color: bg1),
             ])),
@@ -906,7 +901,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
   }
 
   Widget _offsetBox() => Container(
-        key: offsetKey,
         width: 23.5,
         height: 16,
         decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(4)),
