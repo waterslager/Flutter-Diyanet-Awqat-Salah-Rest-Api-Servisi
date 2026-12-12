@@ -18,8 +18,7 @@ jobs:
             lib/main.dart lib/home_page.dart lib/kota_page.dart lib/api.dart lib/prayer_logic.dart \
             test/prayer_logic_test.dart \
             assets/icons/icon_512.png assets/icons/icon_192.png assets/icons/maskable_512.png \
-            assets/icons/maskable_192.png assets/icons/teheccud.png assets/icons/arasi.png \
-            .github/workflows/apk.yml; do
+            assets/icons/maskable_192.png assets/icons/teheccud.png assets/icons/arasi.png; do
             if [ ! -s "$f" ]; then echo "EKSIK veya bos: $f"; eksik=1; continue; fi
             case "$f" in
               *.dart)
