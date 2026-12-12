@@ -9,6 +9,7 @@ import 'api.dart';
 import 'kota_page.dart';
 import 'main.dart' show bg1, bg2, bg3, bg4, PlainText;
 import 'prayer_logic.dart';
+import 'zoom_scroll.dart';
 
 // ---- renkler (style.css :root) ----
 const cText = Colors.white;
@@ -90,6 +91,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
   Timer? ticker;
   DateTime lastResume = DateTime.fromMillisecondsSinceEpoch(0);
 
+  final homeScroll = ScrollController();
   final offsetCtl = TextEditingController();
   final offsetFocus = FocusNode();
   late AnimationController shimmer;
@@ -110,6 +112,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     WidgetsBinding.instance.removeObserver(this);
     ticker?.cancel();
     shimmer.dispose();
+    homeScroll.dispose();
     offsetCtl.dispose();
     offsetFocus.dispose();
     super.dispose();
@@ -403,15 +406,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
     final myId = ++requestId;
     final mySource = source;
     final myLoc = location!;
-    final live = forceLive || forceLiveNext;
-    forceLiveNext = false;
 
     final haveShown = times != null && timesIlceId == myLoc.ilceId && timesSource == mySource;
     if (!haveShown) setState(() => loading = true);
     _setStatus(haveShown ? 'Güncel vakitler alınıyor…' : 'Vakitler çekiliyor…');
 
     try {
-      final list = await api.getVakitler(mySource, myLoc, live);
+      final list = await api.getVakitler(mySource, myLoc, false);
       if (myId != requestId) return;
       times = list;
       timesIlceId = myLoc.ilceId;
@@ -643,9 +644,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
                   retryCount = 0;
                   await _loadAndRender(true);
                 },
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                child: ZoomScroll(
+                  controller: homeScroll,
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   child: Center(
                     child: ConstrainedBox(

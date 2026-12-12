@@ -35,7 +35,7 @@ class SourceInfo {
 
 const sourceInfo = <String, SourceInfo>{
   'diyanet': SourceInfo('Diyanet Awqat Salah (Proxy - Önbellekli)', 'Diyanet İşleri Başkanlığı', 'awqatsalah.diyanet.gov.tr',
-      "Açılışta Worker'daki son kayıt gösterilir; sayfa yenilenince Diyanet'ten canlı güncellenir."),
+      "Açılışta ve yenilemede Worker'daki son kayıt gösterilir; canlı veri için “Anlık Canlı Veri” kaynağını seçin."),
   'diyanetlive': SourceInfo('Diyanet Awqat Salah (Proxy - Anlık Canlı Veri)', 'Diyanet İşleri Başkanlığı', 'awqatsalah.diyanet.gov.tr',
       "Her açılışta ve yenilemede Diyanet'ten anlık alınır."),
   'imsakiyem': SourceInfo('ezanvakti.imsakiyem.com', 'Diyanet İşleri Başkanlığı', 'ezanvakti.imsakiyem.com', 'Her açılışta otomatik güncellenir.'),
@@ -153,7 +153,7 @@ class Api {
     final months = <List<int>>[[p.year, p.month]];
     if (p.day <= 1) months.insert(0, p.month == 1 ? [p.year - 1, 12] : [p.year, p.month - 1]);
     if (dim - p.day < 3) months.add(p.month == 12 ? [p.year + 1, 1] : [p.year, p.month + 1]);
-    final city = Uri.encodeComponent(trLower(ilEn).replaceAllMapped(
+    final city = Uri.encodeComponent(ilEn.toLowerCase().replaceAllMapped(
         RegExp(r'(^|[ \-])([a-z])'), (m) => '${m[1]}${m[2]!.toUpperCase()}'));
     final lists = await Future.wait(months.map((ym) => fetchJson(
         '$aladhanBase/calendarByCity/${ym[0]}/${ym[1]}?city=$city&country=Turkey&method=13',
@@ -192,7 +192,7 @@ class Api {
 
   Future<List<PrayerDay>> getVakitler(String src, AppLocation loc, bool forceLive) {
     if (src == 'diyanet' || src == 'diyanetlive') {
-      return vakitlerProxy(loc.ilId, loc.ilAd, src == 'diyanetlive' || forceLive);
+      return vakitlerProxy(loc.ilId, loc.ilAd, src == 'diyanetlive');
     }
     if (src == 'emushaf') return vakitlerEmushaf(loc.ilceId);
     if (src == 'aladhan') return vakitlerAladhan(loc.ilEn);

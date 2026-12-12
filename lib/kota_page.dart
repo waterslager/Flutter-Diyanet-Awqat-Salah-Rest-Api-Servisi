@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'main.dart' show PlainText, bg1;
 import 'prayer_logic.dart';
+import 'zoom_scroll.dart';
 
 const _bg = Color(0xFF0F172A), _card = Color(0xFF1E293B), _line = Color(0xFF334155);
 const _text = Color(0xFFE2E8F0), _muted = Color(0xFF94A3B8), _accent = Color(0xFFFBBF24);
@@ -359,7 +360,7 @@ class _KotaPageState extends State<KotaPage> with WidgetsBindingObserver {
         child: Column(children: [
           SizedBox(height: mq.viewPadding.top),
           Expanded(
-            child: SingleChildScrollView(
+            child: ZoomScroll(
               controller: scroll,
               padding: EdgeInsets.fromLTRB(16, 14.5, 16, rawOpen ? mq.size.height * .25 : 0),
               child: Center(
