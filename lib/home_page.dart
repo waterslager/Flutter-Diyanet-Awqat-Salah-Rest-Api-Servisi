@@ -877,7 +877,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Flexible(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Camide Farz Namazı Vakti', maxLines: 1, style: ts(10, color: cGreen, w: FontWeight.w700, ls: .3, shadows: glow(cGreen, .5, 12))),
+                  Text('Camide Farz Namazı Vakti', maxLines: 1, style: ts(11.5, color: cGreen, w: FontWeight.w700, ls: .3, shadows: glow(cGreen, .5, 12))),
                   const SizedBox(height: 3),
                   _skel(Text(d == null ? '--:--' : fmt(d.cami), style: big.copyWith(color: cGreen, height: 1, shadows: glow(cGreen, .6, 20, .3, 40))), loading),
                   _camideOpt('gunes', '(Güneşten 30 dk önce)'),
@@ -931,7 +931,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
       behavior: HitTestBehavior.opaque,
       onTap: () => _setCamideMode(mode),
       child: Padding(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(vertical: 0.5),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 13,
@@ -940,7 +940,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             child: on ? const Icon(Icons.check, size: 11, color: Colors.black) : null,
           ),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, style: ts(10.5, color: cSub, h: 1.4))),
+          // serif yazının satır kutusu görsel merkezinin ~1 dp altında kalır; tik kutusuyla aynı hizaya çıkarılır
+          Flexible(child: Transform.translate(offset: const Offset(0, -1.1), child: Text(text, style: ts(10.5, color: cSub, h: 1.4)))),
         ]),
       ),
     );
@@ -967,9 +968,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           final left = (cons.maxWidth + 16) * .69 > 206 ? (cons.maxWidth + 16) * .69 : 206.0;
           return Stack(alignment: Alignment.centerLeft, children: [
             Row(children: [
-              Text(s.title, maxLines: 1, style: ts(12, color: cDark, w: FontWeight.w700)),
+              Transform.translate(offset: const Offset(0, -0.8), child: Text(s.title, maxLines: 1, style: ts(12, color: cDark, w: FontWeight.w700))),
               const Spacer(),
-              Text(s.rng, maxLines: 1, style: ts(17.6, color: cDark, w: FontWeight.w700, h: 1.1, tab: true)),
+              Transform.translate(offset: const Offset(0, 0.75), child: Text(s.rng, maxLines: 1, style: ts(17.6, color: cDark, w: FontWeight.w700, h: 1.1, tab: true))),
             ]),
             if (c.k && s.on) Positioned(left: left - 8 - 8, child: const Text('⛔', style: TextStyle(fontSize: 16, height: 1))),
           ]);
@@ -979,9 +980,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             margin: const EdgeInsets.only(top: 1),
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text('Duha vaktinin çıkmasına kalan süre', style: ts(9.92, color: cDark, w: FontWeight.w700, h: 1.15)),
-              Text(s.countdown!, style: ts(14.4, color: cDark, w: FontWeight.w800, h: 1.15, tab: true)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Transform.translate(offset: const Offset(0, -0.6), child: Text('Duha vaktinin çıkmasına kalan süre', style: ts(9.92, color: cDark, w: FontWeight.w700, h: 1.15))),
+              Transform.translate(offset: const Offset(0, 0.4), child: Text(s.countdown!, style: ts(14.4, color: cDark, w: FontWeight.w800, h: 1.15, tab: true))),
             ]),
           ),
       ]),
