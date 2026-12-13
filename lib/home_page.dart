@@ -968,7 +968,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
           final left = (cons.maxWidth + 16) * .69 > 206 ? (cons.maxWidth + 16) * .69 : 206.0;
           return Stack(alignment: Alignment.centerLeft, children: [
             Row(children: [
-              Transform.translate(offset: const Offset(0, -0.8), child: Text(s.title, maxLines: 1, style: ts(12, color: cDark, w: FontWeight.w700))),
+              Text(s.title, maxLines: 1, style: ts(12, color: cDark, w: FontWeight.w700)),
               const Spacer(),
               Transform.translate(offset: const Offset(0, 0.75), child: Text(s.rng, maxLines: 1, style: ts(17.6, color: cDark, w: FontWeight.w700, h: 1.1, tab: true))),
             ]),
@@ -981,7 +981,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver, Single
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Transform.translate(offset: const Offset(0, -0.6), child: Text('Duha vaktinin çıkmasına kalan süre', style: ts(9.92, color: cDark, w: FontWeight.w700, h: 1.15))),
+              Text('Duha vaktinin çıkmasına kalan süre', style: ts(9.92, color: cDark, w: FontWeight.w700, h: 1.15)),
               Transform.translate(offset: const Offset(0, 0.4), child: Text(s.countdown!, style: ts(14.4, color: cDark, w: FontWeight.w800, h: 1.15, tab: true))),
             ]),
           ),
